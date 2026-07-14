@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gato y Jauría: ¡Michis vs Lomitos!</title>
+    <!-- Tailwind CSS para el diseño responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuentes divertidas de Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+        }
+        /* Animaciones para las huellas */
+        @keyframes pop {
+            0% { transform: scale(0); opacity: 0; }
+            80% { transform: scale(1.15); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .pop-effect {
+            animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        .bounce-hover:hover {
+            transform: translateY(-4px);
+        }
+    </style>
+</head>
+<body class="bg-amber-50 min-h-screen flex flex-col items-center justify-between p-4 selection:bg-amber-200 text-amber-900 overflow-x-hidden">
+
+    <!-- Canvas para el confeti -->
+    <canvas id="confetti-canvas" class="absolute top-0 left-0 w-full h-full pointer-events-none z-50"></canvas>
+
+    <!-- Header -->
+    <header class="w-full max-w-md text-center py-4">
+        <h1 class="text-3xl md:text-4xl font-extrabold text-amber-700 tracking-wide flex items-center justify-center gap-2 drop-shadow-sm">
+            🐾 Michis <span class="text-amber-500">vs</span> Lomitos 🐾
+        </h1>
+        <p class="text-amber-600 text-sm mt-1">El clásico juego del Gato, ¡con un toque peludo!</p>
+    </header>
+
+    <!-- Contenedor Principal de Vistas -->
+    <main class="w-full max-w-md flex-grow flex flex-col justify-center items-center my-2">
+        
+        <!-- VISTA DE CONFIGURACIÓN / MENÚ -->
+        <div id="setup-view" class="w-full bg-white rounded-3xl p-6 shadow-xl border-4 border-amber-200 flex flex-col gap-6 pop-effect">
+            <h2 class="text-2xl font-bold text-center text-amber-800">Prepara la partida 🐕🐈</h2>
+            
+            <!-- Modo de Juego -->
+            <div>
+                <label class="block text-amber-700 font-semibold mb-2 text-center">¿Contra quién quieres jugar?</label>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="setGameMode('ai')" id="btn-mode-ai" class="py-3 px-4 rounded-2xl border-2 border-amber-400 bg-amber-100 text-amber-800 font-bold shadow-sm transition-all duration-200 hover:bg-amber-200">
+                        🤖 Computadora
+                    </button>
+                    <button onclick="setGameMode('pvp')" id="btn-mode-pvp" class="py-3 px-4 rounded-2xl border-2 border-transparent bg-amber-50 hover:bg-amber-100 text-amber-700 font-semibold transition-all duration-200">
+                        👥 2 Jugadores (Local)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dificultad (Sólo vs Computadora) -->
+            <div id="difficulty-section">
+                <label class="block text-amber-700 font-semibold mb-2 text-center">Nivel del robot peludo:</label>
+                <div class="grid grid-cols-3 gap-2 text-xs">
+                    <button onclick="setDifficulty('easy')" id="btn-diff-easy" class="py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 font-semibold transition-all">
+                        🐾 Cachorro<br>(Fácil)
+                    </button>
+                    <button onclick="setDifficulty('medium')" id="btn-diff-medium" class="py-2 rounded-xl border-2 border-amber-400 bg-amber-100 text-amber-800 font-bold transition-all">
+                        🐈 Astuto<br>(Medio)
+                    </button>
+                    <button onclick="setDifficulty('hard')" id="btn-diff-hard" class="py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 font-semibold transition-all">
+                        🤖 Imbatible<br>(Experto)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Selección de Personaje / Símbolo -->
+            <div>
+                <label class="block text-amber-700 font-semibold mb-3 text-center">Elige tu equipo:</label>
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- Equipo Michi -->
+                    <button onclick="setPlayerSymbol('cat')" id="btn-symbol-cat" class="flex flex-col items-center p-4 rounded-2xl border-4 border-pink-400 bg-pink-50 transition-all shadow-md transform hover:scale-105">
+                        <!-- SVG Huella Gato -->
+                        <svg class="w-16 h-16 fill-pink-500" viewBox="0 0 100 100">
+                            <path d="M50,45 C35,45 28,62 50,82 C72,62 65,45 50,45 Z" />
+                            <circle cx="23" cy="35" r="9" />
+                            <circle cx="41" cy="22" r="9" />
+                            <circle cx="59" cy="22" r="9" />
+                            <circle cx="77" cy="35" r="9" />
+                        </svg>
+                        <span class="font-bold text-pink-700 mt-2">Team Michis</span>
+                    </button>
+                    
+                    <!-- Equipo Lomito -->
+                    <button onclick="setPlayerSymbol('dog')" id="btn-symbol-dog" class="flex flex-col items-center p-4 rounded-2xl border-4 border-transparent bg-amber-50 transition-all transform hover:scale-105">
+                        <!-- SVG Huella Perro -->
+                        <svg class="w-16 h-16 fill-amber-700" viewBox="0 0 100 100">
+                            <path d="M50,50 C32,50 26,72 50,86 C74,72 68,50 50,50 Z" />
+                            <ellipse cx="21" cy="40" rx="9" ry="11" transform="rotate(-15 21 40)" />
+                            <ellipse cx="38" cy="26" rx="9" ry="11" />
+                            <ellipse cx="62" cy="26" rx="9" ry="11" />
+                            <ellipse cx="79" cy="40" rx="9" ry="11" transform="rotate(15 79 40)" />
+                        </svg>
+                        <span class="font-bold text-amber-800 mt-2">Team Lomitos</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Botón Jugar -->
+            <button onclick="startGame()" class="w-full bg-gradient-to-r from-amber-500 to-amber-600 text-white font-bold text-lg py-4 rounded-2xl shadow-lg hover:from-amber-600 hover:to-amber-700 transition-all transform active:scale-95 duration-100 flex justify-center items-center gap-2">
+                🎮 ¡A jugar!
+            </button>
+        </div>
+
+        <!-- VISTA DE JUEGO -->
+        <div id="game-view" class="w-full hidden flex-col gap-4 pop-effect">
+            <!-- Marcador de Score -->
+            <div class="grid grid-cols-3 bg-white rounded-2xl p-3 border-2 border-amber-200 shadow-sm text-center">
+                <div class="flex flex-col items-center justify-center border-r border-amber-100">
+                    <span class="text-pink-600 font-bold text-sm flex items-center gap-1">🐈 Michis</span>
+                    <span id="score-cat" class="text-2xl font-black text-pink-700">0</span>
+                </div>
+                <div class="flex flex-col items-center justify-center border-r border-amber-100">
+                    <span class="text-amber-500 font-semibold text-xs">Empates</span>
+                    <span id="score-ties" class="text-xl font-bold text-amber-600">0</span>
+                </div>
+                <div class="flex flex-col items-center justify-center">
+                    <span class="text-amber-800 font-bold text-sm flex items-center gap-1">🐕 Lomitos</span>
+                    <span id="score-dog" class="text-2xl font-black text-amber-900">0</span>
+                </div>
+            </div>
+
+            <!-- Turno o Estado Actual -->
+            <div id="status-card" class="bg-amber-100 rounded-2xl py-3 px-4 border-2 border-amber-200 flex items-center justify-center gap-3 shadow-inner">
+                <div id="status-icon" class="w-8 h-8 flex items-center justify-center"></div>
+                <span id="status-text" class="text-amber-800 font-bold text-base">Preparando patas...</span>
+            </div>
+
+            <!-- Tablero de Gato -->
+            <div class="bg-amber-100 p-4 rounded-3xl border-4 border-amber-200 shadow-lg relative">
+                <div class="grid grid-cols-3 gap-3 aspect-square max-w-[340px] mx-auto">
+                    <!-- 9 Casillas -->
+                    <button id="cell-0" onclick="handleCellClick(0)" class="aspect-square bg-white hover:bg-amber-50 rounded-2xl flex items-center justify-center shadow-md border-2 border-amber-100 transition-all transform duration-150 active:scale-95 overflow-hidden p-2"></button>
+                    <button id="cell-1" onclick="handleCellClick(1)" class="aspect-square bg-white hover:bg-amber-50 rounded-2xl flex items-center justify-center shadow-md border-2 border-amber-100 transition-all transform duration-150 active:scale-95 overflow-hidden p-2"></button>
+                    <button id="cell-2" onclick="handleCellClick(2)" class="aspect-square bg-white hover:bg-amber-50 rounded-2xl flex items-center justify-center shadow-md border-2 border-amber-100 transition-all transform duration-150 active:scale-95 overflow-hidden p-2"></button>
+                    <button id="cell-3" onclick="handleCellClick(3)" class="aspect-square bg-white hover:bg-amber-50 rounded-2xl flex items-center justify-center shadow-md border-2 border-amber-100 transition-all transform duration-150 active:scale-95 overflow-hidden p-2"></button>
+                    <button id="cell-4" onclick="handleCellClick(4)" class="aspect-square bg-white hover:bg-amber-50 rounded-2xl flex items-center justify-center shadow-md border-2 border-amber-100 transition-all transform duration-150 active:scale-95 overflow-hidden p-2"></button>
+                    <button id="cell-5" onclick="handleCellClick(5)" class="aspect-square bg-white hover:bg-amber-50 rounded-2xl flex items-center justify-center shadow-md border-2 border-amber-100 transition-all transform duration-150 active:scale-95 overflow-hidden p-2"></button>
+                    <button id="cell-6" onclick="handleCellClick(6)" class="aspect-square bg-white hover:bg-amber-50 rounded-2xl flex items-center justify-center shadow-md border-2 border-amber-100 transition-all transform duration-150 active:scale-95 overflow-hidden p-2"></button>
+                    <button id="cell-7" onclick="handleCellClick(7)" class="aspect-square bg-white hover:bg-amber-50 rounded-2xl flex items-center justify-center shadow-md border-2 border-amber-100 transition-all transform duration-150 active:scale-95 overflow-hidden p-2"></button>
+                    <button id="cell-8" onclick="handleCellClick(8)" class="aspect-square bg-white hover:bg-amber-50 rounded-2xl flex items-center justify-center shadow-md border-2 border-amber-100 transition-all transform duration-150 active:scale-95 overflow-hidden p-2"></button>
+                </div>
+            </div>
+
+            <!-- Botones de Acción -->
+            <div class="grid grid-cols-2 gap-3 mt-1">
+                <button onclick="resetBoard()" class="bg-white hover:bg-amber-100 border-2 border-amber-300 text-amber-800 font-bold py-3 rounded-2xl shadow-md transition-all active:scale-95 flex items-center justify-center gap-1">
+                    🔄 Limpiar Tablero
+                </button>
+                <button onclick="exitToSetup()" class="bg-amber-200 hover:bg-amber-300 text-amber-800 font-bold py-3 rounded-2xl shadow-md transition-all active:scale-95 flex items-center justify-center gap-1">
+                    ⚙️ Ajustes
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full text-center py-2 text-xs text-amber-600">
+        ¡Que gane la mejor mascota! Hecho con cariño por amantes de los animales.
+    </footer>
+
+    <!-- Bloques de SVGs Reutilizables (Para insertarlos dinámicamente) -->
+    <div class="hidden">
+        <!-- Huella Gato -->
+        <div id="svg-cat-source">
+            <svg class="w-full h-full fill-pink-500 pop-effect" viewBox="0 0 100 100">
+                <path d="M50,45 C35,45 28,62 50,82 C72,62 65,45 50,45 Z" />
+                <circle cx="23" cy="35" r="9" />
+                <circle cx="41" cy="22" r="9" />
+                <circle cx="59" cy="22" r="9" />
+                <circle cx="77" cy="35" r="9" />
+            </svg>
+        </div>
+        <!-- Huella Perro -->
+        <div id="svg-dog-source">
+            <svg class="w-full h-full fill-amber-700 pop-effect" viewBox="0 0 100 100">
+                <path d="M50,50 C32,50 26,72 50,86 C74,72 68,50 50,50 Z" />
+                <ellipse cx="21" cy="40" rx="9" ry="11" transform="rotate(-15 21 40)" />
+                <ellipse cx="38" cy="26" rx="9" ry="11" />
+                <ellipse cx="62" cy="26" rx="9" ry="11" />
+                <ellipse cx="79" cy="40" rx="9" ry="11" transform="rotate(15 79 40)" />
+            </svg>
+        </div>
+    </div>
+
+    <!-- JavaScript del Juego -->
+    <script>
+        // CONFIGURACIÓN DE AUDIO SINTETIZADO (Web Audio API para sonidos divertidos sin archivos externos)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playMeowSound() {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+            // Sube el tono para imitar un maullido
+            osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.15);
+            osc.frequency.exponentialRampToValueAtTime(700, audioCtx.currentTime + 0.3);
+
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.35);
+        }
+
+        function playBarkSound() {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            // Primer ladrido corto
+            triggerBark(0);
+            // Segundo ladrido corto de respuesta rápida
+            triggerBark(0.12);
+        }
+
+        function triggerBark(delay) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(160, audioCtx.currentTime + delay);
+            osc.frequency.linearRampToValueAtTime(80, audioCtx.currentTime + delay + 0.1);
+
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime + delay);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + delay + 0.12);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(audioCtx.currentTime + delay);
+            osc.stop(audioCtx.currentTime + delay + 0.13);
+        }
+
+        function playVictorySound() {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            const notes = [261.63, 329.63, 392.00, 523.25]; // Acorde mayor alegre
+            notes.forEach((freq, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.1);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime + idx * 0.1);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + idx * 0.1 + 0.3);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + idx * 0.1);
+                osc.stop(audioCtx.currentTime + idx * 0.1 + 0.32);
+            });
+        }
+
+        // CONFETI DEL GANADOR
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        let confetti = [];
+        let animationFrameId;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * -canvas.height - 20;
+                this.size = Math.random() * 8 + 6;
+                this.color = Math.random() > 0.5 ? '#ec4899' : '#b45309'; // Rosa o marrón
+                this.speedX = Math.random() * 3 - 1.5;
+                this.speedY = Math.random() * 5 + 3;
+                this.angle = Math.random() * Math.PI * 2;
+                this.angleSpeed = Math.random() * 0.05 - 0.025;
+            }
+            update() {
+                this.y += this.speedY;
+                this.x += this.speedX;
+                this.angle += this.angleSpeed;
+                if (this.y > canvas.height) {
+                    this.y = -20;
+                    this.x = Math.random() * canvas.width;
+                }
+            }
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+                ctx.fillStyle = this.color;
+                // Dibujar mini-huellita simplificada
+                ctx.beginPath();
+                ctx.arc(0, 0, this.size / 2, 0, Math.PI * 2); // Almohadilla central
+                ctx.arc(-this.size/2.5, -this.size/2.5, this.size / 5, 0, Math.PI * 2); // Dedito izq
+                ctx.arc(this.size/2.5, -this.size/2.5, this.size / 5, 0, Math.PI * 2);  // Dedito der
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function initConfetti() {
+            confetti = [];
+            for (let i = 0; i < 60; i++) {
+                confetti.push(new Particle());
+            }
+            animateConfetti();
+        }
+
+        function animateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            let active = false;
+            confetti.forEach(p => {
+                p.update();
+                p.draw();
+                if (p.y < canvas.height) active = true;
+            });
+            if (active) {
+                animationFrameId = requestAnimationFrame(animateConfetti);
+            }
+        }
+
+        function stopConfetti() {
+            cancelAnimationFrame(animationFrameId);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // ESTADO GLOBAL DEL JUEGO
+        let board = Array(9).fill(null);
+        let gameMode = 'ai'; // 'ai' o 'pvp'
+        let aiDifficulty = 'medium'; // 'easy', 'medium', 'hard'
+        let playerSymbol = 'cat'; // 'cat' o 'dog' (quién maneja el usuario en contra del robot)
+        let aiSymbol = 'dog'; // El contrario
+        let currentPlayer = 'cat'; // Siempre empieza Michi
+        let scores = { cat: 0, dog: 0, ties: 0 };
+        let isGameActive = false;
+        let aiTimeoutId = null; // Guardar id de timeout para limpiezas correctas
+
+        const winningCombinations = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Filas
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Columnas
+            [0, 4, 8], [2, 4, 6]             // Diagonales
+        ];
+
+        // ELEMENTOS DOM
+        const setupView = document.getElementById('setup-view');
+        const gameView = document.getElementById('game-view');
+        const difficultySection = document.getElementById('difficulty-section');
+        const statusText = document.getElementById('status-text');
+        const statusIcon = document.getElementById('status-icon');
+
+        // AJUSTES DEL MENÚ
+        function setGameMode(mode) {
+            gameMode = mode;
+            // Estilos de botones
+            document.getElementById('btn-mode-ai').className = mode === 'ai' 
+                ? 'py-3 px-4 rounded-2xl border-2 border-amber-400 bg-amber-100 text-amber-800 font-bold shadow-sm transition-all duration-200 hover:bg-amber-200'
+                : 'py-3 px-4 rounded-2xl border-2 border-transparent bg-amber-50 hover:bg-amber-100 text-amber-700 font-semibold transition-all duration-200';
+            
+            document.getElementById('btn-mode-pvp').className = mode === 'pvp'
+                ? 'py-3 px-4 rounded-2xl border-2 border-amber-400 bg-amber-100 text-amber-800 font-bold shadow-sm transition-all duration-200 hover:bg-amber-200'
+                : 'py-3 px-4 rounded-2xl border-2 border-transparent bg-amber-50 hover:bg-amber-100 text-amber-700 font-semibold transition-all duration-200';
+
+            // Mostrar u ocultar sección de dificultad
+            if (mode === 'pvp') {
+                difficultySection.style.display = 'none';
+            } else {
+                difficultySection.style.display = 'block';
+            }
+        }
+
+        function setDifficulty(diff) {
+            aiDifficulty = diff;
+            const btnEasy = document.getElementById('btn-diff-easy');
+            const btnMedium = document.getElementById('btn-diff-medium');
+            const btnHard = document.getElementById('btn-diff-hard');
+
+            [btnEasy, btnMedium, btnHard].forEach(b => {
+                b.className = "py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 font-semibold transition-all";
+            });
+
+            const activeBtn = document.getElementById(`btn-diff-${diff}`);
+            activeBtn.className = "py-2 rounded-xl border-2 border-amber-400 bg-amber-100 text-amber-800 font-bold transition-all";
+        }
+
+        function setPlayerSymbol(symbol) {
+            playerSymbol = symbol;
+            aiSymbol = symbol === 'cat' ? 'dog' : 'cat';
+
+            const btnCat = document.getElementById('btn-symbol-cat');
+            const btnDog = document.getElementById('btn-symbol-dog');
+
+            if (symbol === 'cat') {
+                btnCat.className = "flex flex-col items-center p-4 rounded-2xl border-4 border-pink-400 bg-pink-50 transition-all shadow-md transform scale-105";
+                btnDog.className = "flex flex-col items-center p-4 rounded-2xl border-4 border-transparent bg-amber-50 transition-all transform";
+            } else {
+                btnCat.className = "flex flex-col items-center p-4 rounded-2xl border-4 border-transparent bg-amber-50 transition-all transform";
+                btnDog.className = "flex flex-col items-center p-4 rounded-2xl border-4 border-amber-700 bg-amber-100 transition-all shadow-md transform scale-105";
+            }
+        }
+
+        // FLUJO DE JUEGO
+        function startGame() {
+            setupView.classList.add('hidden');
+            gameView.classList.remove('hidden');
+            gameView.classList.add('flex');
+            
+            // Restablecer scores solo al iniciar configuración nueva
+            scores = { cat: 0, dog: 0, ties: 0 };
+            updateScoreboard();
+            resetBoard();
+        }
+
+        function exitToSetup() {
+            stopConfetti();
+            if (aiTimeoutId) clearTimeout(aiTimeoutId);
+            gameView.classList.add('hidden');
+            gameView.classList.remove('flex');
+            setupView.classList.remove('hidden');
+            isGameActive = false;
+        }
+
+        function updateScoreboard() {
+            document.getElementById('score-cat').textContent = scores.cat;
+            document.getElementById('score-dog').textContent = scores.dog;
+            document.getElementById('score-ties').textContent = scores.ties;
+        }
+
+        function resetBoard() {
+            stopConfetti();
+            if (aiTimeoutId) clearTimeout(aiTimeoutId);
+            board = Array(9).fill(null);
+            currentPlayer = 'cat'; // Siempre empieza Michi por cortesía del reino animal
+            isGameActive = true;
+
+            // Limpiar celdas en el DOM
+            for (let i = 0; i < 9; i++) {
+                const cell = document.getElementById(`cell-${i}`);
+                cell.innerHTML = '';
+                cell.className = "aspect-square bg-white hover:bg-amber-50 rounded-2xl flex items-center justify-center shadow-md border-2 border-amber-100 transition-all transform duration-150 active:scale-95 overflow-hidden p-2";
+                cell.disabled = false;
+            }
+
+            updateStatusUI();
+
+            // Si empieza la Computadora (la IA maneja al Gato, que va primero)
+            if (gameMode === 'ai' && playerSymbol === 'dog') {
+                isGameActive = false; // Desactivar temporalmente interacción mientras piensa
+                aiTimeoutId = setTimeout(makeComputerMove, 600);
+            }
+        }
+
+        function updateStatusUI() {
+            const catSvg = document.getElementById('svg-cat-source').innerHTML;
+            const dogSvg = document.getElementById('svg-dog-source').innerHTML;
+
+            if (currentPlayer === 'cat') {
+                statusIcon.innerHTML = catSvg;
+                statusText.innerHTML = "Turno del <span class='text-pink-600 font-extrabold'>Michi</span> (¡Miau!)";
+            } else {
+                statusIcon.innerHTML = dogSvg;
+                statusText.innerHTML = "Turno del <span class='text-amber-800 font-extrabold'>Lomito</span> (¡Guau!)";
+            }
+        }
+
+        function handleCellClick(index) {
+            if (!isGameActive || board[index] !== null) return;
+
+            makeMove(index, currentPlayer);
+
+            if (checkGameOver()) return;
+
+            // Cambiar turno
+            currentPlayer = currentPlayer === 'cat' ? 'dog' : 'cat';
+            updateStatusUI();
+
+            if (gameMode === 'ai' && currentPlayer === aiSymbol) {
+                isGameActive = false; // Deshabilitar jugadas del usuario temporalmente
+                aiTimeoutId = setTimeout(makeComputerMove, 700);
+            }
+        }
+
+        function makeMove(index, player) {
+            board[index] = player;
+            const cell = document.getElementById(`cell-${index}`);
+            
+            // Insertar el SVG adecuado
+            const sourceId = player === 'cat' ? 'svg-cat-source' : 'svg-dog-source';
+            cell.innerHTML = document.getElementById(sourceId).innerHTML;
+            cell.disabled = true;
+
+            // Sonidos divertidos según la huella colocada
+            if (player === 'cat') {
+                playMeowSound();
+            } else {
+                playBarkSound();
+            }
+        }
+
+        function checkGameOver() {
+            // Comprobar ganador
+            for (let combo of winningCombinations) {
+                const [a, b, c] = combo;
+                if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                    handleWin(board[a], combo);
+                    return true;
+                }
+            }
+
+            // Comprobar empate
+            if (board.every(cell => cell !== null)) {
+                handleTie();
+                return true;
+            }
+
+            return false;
+        }
+
+        function handleWin(winner, combo) {
+            isGameActive = false;
+            scores[winner]++;
+            updateScoreboard();
+
+            // Iluminar la línea ganadora
+            combo.forEach(idx => {
+                const cell = document.getElementById(`cell-${idx}`);
+                if (winner === 'cat') {
+                    cell.classList.add('bg-pink-100', 'border-pink-300');
+                } else {
+                    cell.classList.add('bg-amber-100', 'border-amber-400');
+                }
+            });
+
+            // Actualizar panel de estado
+            const winName = winner === 'cat' ? '¡Michi Ganador! 🎉🐾' : '¡Lomito Ganador! 🎉🐾';
+            const winColorClass = winner === 'cat' ? 'text-pink-600' : 'text-amber-800';
+            statusIcon.innerHTML = document.getElementById(winner === 'cat' ? 'svg-cat-source' : 'svg-dog-source').innerHTML;
+            statusText.innerHTML = `<span class="${winColorClass} font-extrabold text-lg">${winName}</span>`;
+
+            // Efectos especiales
+            playVictorySound();
+            initConfetti();
+        }
+
+        function handleTie() {
+            isGameActive = false;
+            scores.ties++;
+            updateScoreboard();
+
+            // Mensaje de empate amistoso
+            statusIcon.innerHTML = "🤝";
+            statusText.innerHTML = "<span class='text-amber-700 font-extrabold text-lg'>¡Amistoso empate de patas! 🐾</span>";
+            
+            // Sonido corto
+            playMeowSound();
+            setTimeout(playBarkSound, 150);
+        }
+
+        // LÓGICA DE LA COMPUTADORA (IA)
+        function makeComputerMove() {
+            // Prevenir jugadas si el tablero está lleno por alguna razón
+            if (board.every(cell => cell !== null)) return;
+
+            let move;
+            if (aiDifficulty === 'easy') {
+                move = getRandomMove();
+            } else if (aiDifficulty === 'medium') {
+                // Inteligencia media: 50% de probabilidad de jugar perfecto, 50% aleatorio
+                if (Math.random() < 0.5) {
+                    move = getBestMove();
+                } else {
+                    move = getRandomMove();
+                }
+            } else {
+                // Imbatible (Algoritmo Minimax)
+                move = getBestMove();
+            }
+
+            if (move !== undefined && move !== null) {
+                makeMove(move, aiSymbol);
+            }
+
+            // Reactivamos el tablero inmediatamente después de que la IA juega
+            isGameActive = true;
+
+            if (checkGameOver()) return;
+
+            currentPlayer = playerSymbol; // Devuelve el turno al jugador
+            updateStatusUI();
+        }
+
+        // Movimiento fácil (Aleatorio puro)
+        function getRandomMove() {
+            const availableMoves = board.map((val, idx) => val === null ? idx : null).filter(val => val !== null);
+            if (availableMoves.length === 0) return null;
+            return availableMoves[Math.floor(Math.random() * availableMoves.length)];
+        }
+
+        // Movimiento Inteligente (Minimax)
+        function getBestMove() {
+            let bestScore = -Infinity;
+            let move = null;
+
+            for (let i = 0; i < 9; i++) {
+                if (board[i] === null) {
+                    board[i] = aiSymbol;
+                    let score = minimax(board, 0, false);
+                    board[i] = null;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        move = i;
+                    }
+                }
+            }
+            return move;
+        }
+
+        // Algoritmo minimax para Tic-Tac-Toe imbatible
+        function minimax(tempBoard, depth, isMaximizing) {
+            // Verificar fin de estado simulado
+            const score = evaluateBoard(tempBoard);
+            if (score !== 0) return score; // Alguien ganó
+            if (tempBoard.every(c => c !== null)) return 0; // Empate
+
+            if (isMaximizing) {
+                let bestScore = -Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (tempBoard[i] === null) {
+                        tempBoard[i] = aiSymbol;
+                        let score = minimax(tempBoard, depth + 1, false);
+                        tempBoard[i] = null;
+                        bestScore = Math.max(score, bestScore);
+                    }
+                }
+                return bestScore;
+            } else {
+                let bestScore = Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (tempBoard[i] === null) {
+                        tempBoard[i] = playerSymbol;
+                        let score = minimax(tempBoard, depth + 1, true);
+                        tempBoard[i] = null;
+                        bestScore = Math.min(score, bestScore);
+                    }
+                }
+                return bestScore;
+            }
+        }
+
+        function evaluateBoard(b) {
+            for (let combo of winningCombinations) {
+                if (b[combo[0]] && b[combo[0]] === b[combo[1]] && b[combo[0]] === b[combo[2]]) {
+                    if (b[combo[0]] === aiSymbol) return 10;
+                    if (b[combo[0]] === playerSymbol) return -10;
+                }
+            }
+            return 0;
+        }
+    </script>
+</body>
+</html>
